@@ -1,0 +1,2 @@
+Javascript is a programming language.
+It is used in backend.

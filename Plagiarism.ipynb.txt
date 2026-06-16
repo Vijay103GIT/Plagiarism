@@ -1,0 +1,159 @@
+{
+ "cells": [
+  {
+   "cell_type": "code",
+   "execution_count": 9,
+   "id": "7740b962-70db-4902-a27c-5d3ecb0b2350",
+   "metadata": {},
+   "outputs": [],
+   "source": [
+    "import os\n",
+    "from sklearn.feature_extraction.text import TfidfVectorizer\n",
+    "from sklearn.metrics.pairwise import cosine_similarity\n",
+    "\n",
+    "folder_path = r\"C:\\Users\\prudhvi D\\OneDrive\\Desktop\\project\"\n",
+    "\n",
+    "student_files = [\n",
+    "    os.path.join(folder_path, file)\n",
+    "    for file in os.listdir(folder_path)\n",
+    "    if file.endswith('.txt')\n",
+    "]\n",
+    "\n",
+    "student_notes = [open(_file, encoding='utf-8').read()\n",
+    "                 for _file in student_files]\n",
+    "\n",
+    "def vectorize(Text):\n",
+    "    return TfidfVectorizer().fit_transform(Text).toarray()\n",
+    "\n",
+    "def similarity(doc1, doc2):\n",
+    "    return cosine_similarity([doc1, doc2])\n",
+    "\n",
+    "vectors = vectorize(student_notes)\n",
+    "s_vectors = list(zip(student_files, vectors))\n",
+    "plagiarism_results = set()\n",
+    "\n",
+    "def check_plagiarism():\n",
+    "    global s_vectors\n",
+    "\n",
+    "    for student_a, text_vector_a in s_vectors:\n",
+    "        new_vectors = s_vectors.copy()\n",
+    "\n",
+    "        current_index = new_vectors.index((student_a, text_vector_a))\n",
+    "        del new_vectors[current_index]\n",
+    "\n",
+    "        for student_b, text_vector_b in new_vectors:\n",
+    "            sim_score = similarity(text_vector_a, text_vector_b)[0][1]\n",
+    "\n",
+    "            student_pair = sorted((student_a, student_b))\n",
+    "\n",
+    "            score = (\n",
+    "                student_pair[0],\n",
+    "                student_pair[1],\n",
+    "                sim_score\n",
+    "            )\n",
+    "\n",
+    "            plagiarism_results.add(score)\n",
+    "\n",
+    "    return plagiarism_results\n"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 10,
+   "id": "f5887bf5-0109-4ba0-94ad-8398ecf9b674",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "Number of files: 3\n",
+      "Number of notes: 3\n",
+      "Number of vectors: 3\n",
+      "s_vectors: [('C:\\\\Users\\\\prudhvi D\\\\OneDrive\\\\Desktop\\\\project\\\\text1.txt', array([0.56767891, 0.        , 0.28383945, 0.        , 0.44085331,\n",
+      "       0.        , 0.        , 0.        , 0.28383945, 0.28383945,\n",
+      "       0.28383945, 0.        , 0.28383945, 0.        , 0.28383945])), ('C:\\\\Users\\\\prudhvi D\\\\OneDrive\\\\Desktop\\\\project\\\\text2.txt', array([0.        , 0.34512915, 0.        , 0.34512915, 0.40767767,\n",
+      "       0.34512915, 0.34512915, 0.34512915, 0.        , 0.        ,\n",
+      "       0.        , 0.34512915, 0.        , 0.34512915, 0.        ])), ('C:\\\\Users\\\\prudhvi D\\\\OneDrive\\\\Desktop\\\\project\\\\text3.txt', array([0.56767891, 0.        , 0.28383945, 0.        , 0.44085331,\n",
+      "       0.        , 0.        , 0.        , 0.28383945, 0.28383945,\n",
+      "       0.28383945, 0.        , 0.28383945, 0.        , 0.28383945]))]\n"
+     ]
+    }
+   ],
+   "source": [
+    "print(\"Number of files:\", len(student_files))\n",
+    "print(\"Number of notes:\", len(student_notes))\n",
+    "print(\"Number of vectors:\", len(vectors))\n",
+    "print(\"s_vectors:\", s_vectors)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": 11,
+   "id": "2267b35a-f1c5-4850-9eff-80628e0f0c60",
+   "metadata": {},
+   "outputs": [
+    {
+     "name": "stdout",
+     "output_type": "stream",
+     "text": [
+      "\n",
+      "PLAGIARISM REPORT\n",
+      "--------------------------------------------------\n",
+      "File 1: text1.txt\n",
+      "File 2: text3.txt\n",
+      "Similarity: 100.00%\n",
+      "--------------------------------------------------\n",
+      "File 1: text1.txt\n",
+      "File 2: text2.txt\n",
+      "Similarity: 17.97%\n",
+      "--------------------------------------------------\n",
+      "File 1: text2.txt\n",
+      "File 2: text3.txt\n",
+      "Similarity: 17.97%\n",
+      "--------------------------------------------------\n"
+     ]
+    }
+   ],
+   "source": [
+    "print(\"\\nPLAGIARISM REPORT\")\n",
+    "print(\"-\" * 50)\n",
+    "\n",
+    "for file1, file2, score in check_plagiarism():\n",
+    "    print(f\"File 1: {os.path.basename(file1)}\")\n",
+    "    print(f\"File 2: {os.path.basename(file2)}\")\n",
+    "    print(f\"Similarity: {score*100:.2f}%\")\n",
+    "    print(\"-\" * 50)"
+   ]
+  },
+  {
+   "cell_type": "code",
+   "execution_count": null,
+   "id": "fa319d79-b704-4b77-91ea-6f71c4375ee0",
+   "metadata": {},
+   "outputs": [],
+   "source": []
+  }
+ ],
+ "metadata": {
+  "kernelspec": {
+   "display_name": "Python 3 (ipykernel)",
+   "language": "python",
+   "name": "python3"
+  },
+  "language_info": {
+   "codemirror_mode": {
+    "name": "ipython",
+    "version": 3
+   },
+   "file_extension": ".py",
+   "mimetype": "text/x-python",
+   "name": "python",
+   "nbconvert_exporter": "python",
+   "pygments_lexer": "ipython3",
+   "version": "3.13.9"
+  }
+ },
+ "nbformat": 4,
+ "nbformat_minor": 5
+}
